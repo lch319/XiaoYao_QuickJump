@@ -925,7 +925,7 @@ MUI_绘制标题栏文字(dc) {
     文字宽 := MUI.宽 - 76 - 74
     if (文字宽 < 40)
         文字宽 := 40
-    MUI_G_文字(dc, 44, 块Y, 文字宽, 主高, "快速跳转", MUI_T.文字, MUI.标题字号, 700)
+    MUI_G_文字(dc, 44, 块Y, 文字宽, 主高, T("follow.title"), MUI_T.文字, MUI.标题字号, 700)
     MUI_G_文字(dc, 44, 块Y + 主高 + 1, 文字宽, 副高, "XiaoYao QuickJump · Modern", MUI_T.次要, 副字号)
 
     按钮Y := L.头Y + Floor((L.头H - 24) / 2)
@@ -1001,10 +1001,14 @@ MUI_绘制搜索框几何(dc) {
 MUI_绘制区段标题(dc) {
     global MUI, MUI_T, 当前视图标签
     L := MUI.布局
-    标题 := 当前视图标签
-    if (标题 = "")
-        标题 := "路径列表"
-    MUI_G_文字(dc, 14, L.段Y, MUI.宽 - 28, L.段H, 标题 "  ·  " MUI.数量 " 项", MUI_T.次要, MUI.说明字号)
+    标题 := T("menu.paths_header")
+    for _, 标签项 in MUI.标签 {
+        if (标签项.回调 = 当前视图标签) {
+            标题 := 标签项.文本
+            break
+        }
+    }
+    MUI_G_文字(dc, 14, L.段Y, MUI.宽 - 28, L.段H, T("follow.list_count", "title", 标题, "count", MUI.数量), MUI_T.次要, MUI.说明字号)
 }
 
 ;------------------------------ 列表 ------------------------------
@@ -1053,8 +1057,8 @@ MUI_绘制列表文字(dc) {
         主行 := MUI_文字行高(MUI.字号)
         次行 := MUI_文字行高(MUI.说明字号)
         提示Y := L.列表Y + Floor((L.列表H - 主行 - 次行 - 2) / 2)
-        MUI_G_文字(dc, 14, 提示Y, MUI.宽 - 28, 主行, "没有可显示的路径", MUI_T.空白, MUI.字号, 400, 1)
-        MUI_G_文字(dc, 14, 提示Y + 主行 + 2, MUI.宽 - 28, 次行, "换个视图，或在上方输入关键字搜索", MUI_T.空白, MUI.说明字号, 400, 1)
+        MUI_G_文字(dc, 14, 提示Y, MUI.宽 - 28, 主行, T("follow.empty"), MUI_T.空白, MUI.字号, 400, 1)
+        MUI_G_文字(dc, 14, 提示Y + 主行 + 2, MUI.宽 - 28, 次行, T("follow.empty_hint"), MUI_T.空白, MUI.说明字号, 400, 1)
         return
     }
     MUI_G_裁剪(dc, L.列表X, L.列表Y, L.列表W, L.列表H)
@@ -1123,7 +1127,7 @@ MUI_绘制页脚文字(dc) {
     L := MUI.布局
     ; 右侧留出 16px 给缩放手柄提示，避免键位提示与抓握纹重叠
     MUI_G_文字(dc, 14, L.页脚Y + 1, MUI.宽 - 28 - 16, L.页脚H - 1
-        , "↑↓ 选择    ↵ 跳转    Esc 关闭    右键更多", MUI_T.页脚, MUI.说明字号)
+        , T("follow.shortcuts"), MUI_T.页脚, MUI.说明字号)
 }
 
 ;------------------------------ 缩放手柄 ------------------------------
@@ -1594,11 +1598,11 @@ MUI_搜索框菜单(屏幕X, 屏幕Y) {
     if (!菜单)
         return
     ; 第三参数：0x1 = MF_GRAYED（灰掉不可点）
-    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有选中 ? 0 : 0x1, "Ptr", 1, "Str", "剪切`tCtrl+X")
-    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有选中 ? 0 : 0x1, "Ptr", 2, "Str", "复制`tCtrl+C")
-    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有剪贴板 ? 0 : 0x1, "Ptr", 3, "Str", "粘贴`tCtrl+V")
+    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有选中 ? 0 : 0x1, "Ptr", 1, "Str", T("follow.cut") "`tCtrl+X")
+    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有选中 ? 0 : 0x1, "Ptr", 2, "Str", T("follow.copy") "`tCtrl+C")
+    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 有剪贴板 ? 0 : 0x1, "Ptr", 3, "Str", T("follow.paste") "`tCtrl+V")
     DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 0x800, "Ptr", 0, "Ptr", 0)   ; MF_SEPARATOR
-    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 0, "Ptr", 4, "Str", "全选`tCtrl+A")
+    DllCall("user32\AppendMenuW", "Ptr", 菜单, "UInt", 0, "Ptr", 4, "Str", T("follow.select_all") "`tCtrl+A")
 
     ; 弹菜单前必须把面板设为前台窗口，否则点菜单外面它不会消失（微软文档的老规矩）
     DllCall("user32\SetForegroundWindow", "Ptr", Gui_winID)
@@ -1680,8 +1684,8 @@ MUI_显示提示() {
         时间文本 := "not found"
     ; 单行模式下名称就是完整路径，不再把同一条路径打印两遍
     if (名称 = 路径)
-        ToolTip, % "路径: " 路径 "`n修改时间: " 时间文本
+        ToolTip, % T("follow.path_detail_short", "path", 路径, "time", 时间文本)
     Else
-        ToolTip, % "名称: " 名称 "`n路径: " 路径 "`n修改时间: " 时间文本
+        ToolTip, % T("follow.path_detail", "name", 名称, "path", 路径, "time", 时间文本)
     return
 }

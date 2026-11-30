@@ -2,10 +2,12 @@
 #NoTrayIcon ;~不显示托盘图标
 #Persistent ;~让脚本持久运行
 #Include %A_ScriptDir%\公用函数.ahk
+#Include %A_ScriptDir%\语言包.ahk
 
 FileAppend,%A_ScriptHwnd%`n,%A_Temp%\后台隐藏运行脚本记录.txt
-窗口标题名:="XiaoYao_快速跳转【更多子分类常用路径】"
 SplitPath, A_ScriptDir,, 软件配置路径
+I18n_Init(软件配置路径)
+窗口标题名 := T("dialog.favorite_groups_title")
 ;软件配置路径:="D:\RunAny\PortableSoft\XiaoYao_快速跳转\XiaoYao_快速跳转"
 
 ;避免重复打开
@@ -29,27 +31,27 @@ FileAppend,%Gui_winID2%`n,%A_Temp%\后台隐藏运行脚本记录.txt
 Gui, Margin, 20, 20
 Gui, Font, W400, Microsoft YaHei
 
-Gui, Add, CheckBox,Checked%常用路径开关1% v常用路径开关1 g设置常用路径1, 常用路径1[名称]:
+Gui, Add, CheckBox,Checked%常用路径开关1% v常用路径开关1 g设置常用路径1, % T("dialog.favorite_group_label", "number", 1)
 Gui, Add, Edit, x+5 yp-2 w110 h25 v常用路径名称1 +Disabled, %常用路径名称1%
 Gui, Add, Edit, xm yp+24 w400 r4 v常用路径1 +Disabled HScroll -Wrap, %常用路径1%
 
-Gui, Add, CheckBox,Checked%常用路径开关2% v常用路径开关2 g设置常用路径2 xm+5 yp+100, 常用路径2[名称]:
+Gui, Add, CheckBox,Checked%常用路径开关2% v常用路径开关2 g设置常用路径2 xm+5 yp+100, % T("dialog.favorite_group_label", "number", 2)
 Gui, Add, Edit, x+5 yp-2 w110 h25 v常用路径名称2 +Disabled, %常用路径名称2%
 Gui, Add, Edit, xm yp+24 w400 r4 v常用路径2 +Disabled HScroll -Wrap, %常用路径2%
 
-Gui, Add, CheckBox,Checked%常用路径开关3% v常用路径开关3 g设置常用路径3 xm+5 yp+100, 常用路径3[名称]:
+Gui, Add, CheckBox,Checked%常用路径开关3% v常用路径开关3 g设置常用路径3 xm+5 yp+100, % T("dialog.favorite_group_label", "number", 3)
 Gui, Add, Edit, x+5 yp-2 w110 h25 v常用路径名称3 +Disabled, %常用路径名称3%
 Gui, Add, Edit, xm yp+24 w400 r4 v常用路径3 +Disabled HScroll -Wrap, %常用路径3%
 
-Gui, Add, CheckBox,Checked%常用路径开关4% v常用路径开关4 g设置常用路径4 xm+5 yp+100, 常用路径4[名称]:
+Gui, Add, CheckBox,Checked%常用路径开关4% v常用路径开关4 g设置常用路径4 xm+5 yp+100, % T("dialog.favorite_group_label", "number", 4)
 Gui, Add, Edit, x+5 yp-2 w110 h25 v常用路径名称4 +Disabled, %常用路径名称4%
 Gui, Add, Edit, xm yp+24 w400 r4 v常用路径4 +Disabled HScroll -Wrap, %常用路径4%
 
-Gui, Add, CheckBox,Checked%常用路径开关5% v常用路径开关5 g设置常用路径5 xm+5 yp+100, 常用路径5[名称]:
+Gui, Add, CheckBox,Checked%常用路径开关5% v常用路径开关5 g设置常用路径5 xm+5 yp+100, % T("dialog.favorite_group_label", "number", 5)
 Gui, Add, Edit, x+5 yp-2 w110 h25 v常用路径名称5 +Disabled, %常用路径名称5%
 Gui, Add, Edit, xm yp+24 w400 r4 v常用路径5 +Disabled HScroll -Wrap, %常用路径5%
-Gui, Add, Button, x115 y630 w80 h30 gSaveSettings HwndBtn3, 保存
-Gui, Add, Button, x215 y630 w80 h30 gCancel HwndBtn4, 取消
+Gui, Add, Button, x115 y630 w80 h30 gSaveSettings HwndBtn3, % T("dialog.save")
+Gui, Add, Button, x215 y630 w80 h30 gCancel HwndBtn4, % T("dialog.cancel")
 
 
 gosub,设置常用路径1
