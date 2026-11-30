@@ -3,6 +3,7 @@
 #NoTrayIcon ;~不显示托盘图标
 #Persistent ;;~让脚本持久运行
 #Include %A_ScriptDir%\公用函数.ahk
+#Include %A_ScriptDir%\语言包.ahk
 
 ;================ 界面风格分发（经典 / 现代共存）================
 ; 配置：个人配置.ini → 基础配置 → 界面风格 = 经典 | 现代
@@ -33,6 +34,9 @@ if (A_ScriptName = "常驻跟随窗口.ahk" and _风格参数1 = "-常驻窗口�
     }
 }
 ;===============================================================
+
+SplitPath, A_ScriptDir,, localeRoot
+I18n_Init(localeRoot)
 
 SetWinDelay, -1 ;设置在每次执行窗口命令,使用 -1 表示无延时
 SetBatchLines, -1   ;让操作以最快速度进行.
@@ -278,10 +282,10 @@ Return
 
     Gui, Add, Text,x-7 y0,% " "
     if (自定义_当前打开 !="0")
-        Gui, Add, Button,x+0 y0 g当前打开 HwndBtn1,%自定义_当前打开_文本%
+        Gui, Add, Button,x+0 y0 g当前打开 HwndBtn1, % (自定义_当前打开_文本 = "当前" ? T("follow.current") : 自定义_当前打开_文本)
 
     if (自定义_常用路径 !="0"){
-        Gui, Add, Button,x+0 y0 g常用路径 HwndBtn2,%自定义_常用路径_文本%
+        Gui, Add, Button,x+0 y0 g常用路径 HwndBtn2, % (自定义_常用路径_文本 = "常用" ? T("follow.favorites") : 自定义_常用路径_文本)
         Loop, 5
         {
             if (常用路径开关%A_Index%="1" and 常用路径%A_Index%!="" and 常用路径名称%A_Index%!=""){
@@ -291,23 +295,23 @@ Return
         }
     }
     if (自定义_历史打开 !="0")
-        Gui, Add, Button,x+0 y0 g历史打开 HwndBtn3,%自定义_历史打开_文本%
+        Gui, Add, Button,x+0 y0 g历史打开 HwndBtn3, % (自定义_历史打开_文本 = "历史" ? T("follow.history") : 自定义_历史打开_文本)
 
     if (自定义_全部路径 !="0")
-        Gui, Add, Button,x+0 y0 g全部目录路径 HwndBtn4,%自定义_全部路径_文本%
+        Gui, Add, Button,x+0 y0 g全部目录路径 HwndBtn4, % (自定义_全部路径_文本 = "全部" ? T("follow.all") : 自定义_全部路径_文本)
 
     if (DO的收藏夹="开启") and (获取到的do收藏夹路径 !="") and (自定义_do收藏夹 !="0")
-        Gui, Add, Button,x+0 y0 gdo收藏夹 HwndBtn5,%自定义_do收藏夹_文本%
+        Gui, Add, Button,x+0 y0 gdo收藏夹 HwndBtn5, % (自定义_do收藏夹_文本 = "dopus" ? T("follow.dopus") : 自定义_do收藏夹_文本)
 
     if (自定义_粘贴 !="0")
-        Gui, Add, Button,x+0 y0 g直接复制粘贴 HwndBtn6,%自定义_粘贴_文本%
+        Gui, Add, Button,x+0 y0 g直接复制粘贴 HwndBtn6, % (自定义_粘贴_文本 = "粘贴" ? T("follow.paste") : 自定义_粘贴_文本)
 
     if (自定义_更多 !="0")
-        Gui, Add, Button,x+0 y0 g更多功能设置 HwndBtn7,%自定义_更多_文本%
+        Gui, Add, Button,x+0 y0 g更多功能设置 HwndBtn7, % (自定义_更多_文本 = "更多" ? T("follow.more") : 自定义_更多_文本)
 
     Gui, Font,s%窗口字体大小%
     Gui, Add, Edit, w200 x-2 Hwnd搜索框ID v搜索框输入值, % ""
-    EM_SETCUEBANNER(搜索框ID, "输入框")
+    EM_SETCUEBANNER(搜索框ID, T("follow.search_hint"))
 
     if (文件夹名显示在前 ="开启")
         Gui, Add, ListView,w200 x-2 y+6 Hwnd文本框ID g文本框选择后执行的操作 v文本框选择值1 -Hdr -Multi +AltSubmit +HScroll, 名称|完整路径
@@ -394,7 +398,7 @@ Return
     global Gs_tcWinID := 参数2  ; 获取当前活动窗口的ID
     global newX2:="",newY2:=""
     if (Gs_tcWinID=Gui_winID ) or (WinActive("ahk_class Progman")){
-        MsgBox, 跟随失败！`n请先点击并激活要跟随的窗口
+        MsgBox, % T("message.follow_failed")
         Return
     }
 
@@ -427,23 +431,23 @@ GuiContextMenu:  ; 运行此标签来响应右键点击或按下 Apps 键.
     ;【新增】右键点在没有高亮的行上时，回退取鼠标所在行，避免选中值为空
     if (文本框选择值1 = "" and A_EventInfo > 0)
         文本框选择值1 := 获取选中项的值(A_EventInfo)
-    Menu, searchbox2, Add, 打开, 打开
-    Menu, searchbox2, Add, 打开所在路径, 打开所在路径
+    Menu, searchbox2, Add, % T("menu.open"), 打开
+    Menu, searchbox2, Add, % T("menu.open_containing"), 打开所在路径
 
-    Menu, searchbox2, Add, 复制到剪切板, 复制到剪切板
-    Menu, searchbox2, Add, 直接复制粘贴,直接复制粘贴
+    Menu, searchbox2, Add, % T("menu.copy"), 复制到剪切板
+    Menu, searchbox2, Add, % T("menu.paste"),直接复制粘贴
 
     自动跳转到默认路径:=Var_Read("自动跳转到默认路径","关闭","基础配置",软件安装路径 "\个人配置.ini","是")
     历史路径设为默认路径:=Var_Read("历史路径设为默认路径","关闭","基础配置",软件安装路径 "\个人配置.ini","是")
 
-    Menu, searchbox2, Add, 设为默认路径, 选中项设为默认路径
+    Menu, searchbox2, Add, % T("menu.make_default"), 选中项设为默认路径
     if (自动跳转到默认路径="关闭") or (自动跳转到默认路径="开启" and 历史路径设为默认路径="开启")
-        Menu, searchbox2, Disable, 设为默认路径
+        Menu, searchbox2, Disable, % T("menu.make_default")
     Else
-        Menu, searchbox2, Enable, 设为默认路径
+        Menu, searchbox2, Enable, % T("menu.make_default")
 
-    Menu, searchbox2, Add, 添加到常用, 添加到常用
-    Menu, searchbox2, Add, 从常用中移除, 从常用中移除
+    Menu, searchbox2, Add, % T("menu.add_favorite"), 添加到常用
+    Menu, searchbox2, Add, % T("menu.remove_favorite"), 从常用中移除
     Menu, searchbox2, Show
 return
 
@@ -518,7 +522,7 @@ Return
     Clipboard:=文本框选择值1
     SendInput, ^v
     ;ControlSend, , ^v, ahk_id %唯一性%
-    ttip("已复制并粘贴到当前文本框:`n"文本框选择值1,3000)
+    ttip(T("message.pasted", "path", 文本框选择值1),3000)
     写入文本到(文本框选择值1,软件安装路径 "\ICO\历史跳转.ini",历史跳转保留数)
 Return
 更多设置:
@@ -558,7 +562,7 @@ Return
     ;文本框选择值1:=获取选中项的值(A_EventInfo)
 
     Clipboard:=文本框选择值1
-    ttip("已复制: "文本框选择值1,3000)
+    ttip(T("message.copied", "path", 文本框选择值1),3000)
 Return
 
 打开:
@@ -568,7 +572,7 @@ Return
 
 打开所在路径:
     if not FileExist(文本框选择值1){
-        ttip("网络路径 或 路径不存在: "文本框选择值1,3000)
+        ttip(T("message.path_missing", "path", 文本框选择值1),3000)
     }Else{
         if not InStr(FileExist(文本框选择值1), "D")
             SplitPath, 文本框选择值1, , 文本框选择值1
@@ -601,9 +605,9 @@ Return
         IniWrite, %新段%, %软件安装路径%\个人配置.ini,常用路径
         gosub, 刷新当前列表
         广播常用变更()
-        ttip("已添加 " 添加数 " 条到常用路径", 2000)
+        ttip(T("message.favorites_added", "count", 添加数), 2000)
     }Else{
-        ttip("该路径已存在于常用路径列表中", 2000)
+        ttip(T("message.already_favorite"), 2000)
     }
 Return
 
@@ -632,9 +636,9 @@ Return
     if (删除数 > 0){
         gosub, 刷新当前列表
         广播常用变更()
-        ttip("已从常用中移除 " 删除数 " 条", 2000)
+        ttip(T("message.favorites_removed", "count", 删除数), 2000)
     }Else{
-        ttip("未在常用路径中找到该路径（可能来自历史/收藏夹）", 2500)
+        ttip(T("message.favorite_missing"), 2500)
     }
 Return
 
@@ -652,39 +656,39 @@ Return
     ;}
 
     if (自动跳转到默认路径="关闭"){
-        Menu, searchbox, Add, 开启 自动跳默认路径, 开启自动跳默认路径
+        Menu, searchbox, Add, % T("menu.enable_auto_default"), 开启自动跳默认路径
         if (自动跳转到文件管理器路径="开启")
-            Menu, searchbox, Disable, 开启 自动跳默认路径
+            Menu, searchbox, Disable, % T("menu.enable_auto_default")
     }
     if (自动跳转到默认路径="开启"){
-        Menu, searchbox, Add, 自动跳默认路径, 关闭自动跳默认路径
-        Menu, searchbox, Icon, 自动跳默认路径, shell32.dll, 145
+        Menu, searchbox, Add, % T("menu.auto_default"), 关闭自动跳默认路径
+        Menu, searchbox, Icon, % T("menu.auto_default"), shell32.dll, 145
         if (自动跳转到文件管理器路径="开启")
-            Menu, searchbox, Disable, 自动跳默认路径
+            Menu, searchbox, Disable, % T("menu.auto_default")
     }
 
     if (历史路径设为默认路径="关闭"){
-        Menu, searchbox, Add, 开启 历史路径设为默认, 开启历史路径设为默认
+        Menu, searchbox, Add, % T("menu.enable_recent_default"), 开启历史路径设为默认
         if (自动跳转到默认路径="关闭") or (自动跳转到文件管理器路径="开启")
-            Menu, searchbox, Disable, 开启 历史路径设为默认
+            Menu, searchbox, Disable, % T("menu.enable_recent_default")
     }
     if (历史路径设为默认路径="开启"){
-        Menu, searchbox, Add, 历史路径设为默认, 关闭历史路径设为默认
-        Menu, searchbox, Icon, 历史路径设为默认, shell32.dll, 145
+        Menu, searchbox, Add, % T("menu.recent_default"), 关闭历史路径设为默认
+        Menu, searchbox, Icon, % T("menu.recent_default"), shell32.dll, 145
         if (自动跳转到默认路径="关闭") or (自动跳转到文件管理器路径="开启")
-            Menu, searchbox, Disable, 历史路径设为默认
+            Menu, searchbox, Disable, % T("menu.recent_default")
     }
 
-    Menu, searchbox, Add, 设置 默认路径, 设置默认路径
-    Menu, searchbox, Add, 查看 当前自动跳转路径, 查看默认路径
+    Menu, searchbox, Add, % T("menu.set_default"), 设置默认路径
+    Menu, searchbox, Add, % T("menu.view_default"), 查看默认路径
     if (自动跳转到默认路径="关闭") or (自动跳转到默认路径="开启" and 历史路径设为默认路径="开启") or (自动跳转到文件管理器路径="开启"){
-        Menu, searchbox, Disable, 设置 默认路径
-        Menu, searchbox, Disable, 查看 当前自动跳转路径
+        Menu, searchbox, Disable, % T("menu.set_default")
+        Menu, searchbox, Disable, % T("menu.view_default")
     }
     /*
-        Menu, searchbox, Add, 查看 当前自动跳转路径, 查看默认路径
+        Menu, searchbox, Add, % T("menu.view_default"), 查看默认路径
         if (自动跳转到默认路径="关闭")
-            Menu, searchbox, Disable, 查看 当前自动跳转路径
+            Menu, searchbox, Disable, % T("menu.view_default")
     */
     Menu, searchbox, Add
 
@@ -695,30 +699,30 @@ Return
         ; -----------------------------------------------------
         gosub,获取自动弹出窗口信息
         if (!EntryExists_AutoPopup){
-            Menu, searchbox, Add, 添加当前窗口自动弹出, 允许当前窗口自动弹出
+            Menu, searchbox, Add, % T("menu.add_auto_popup"), 允许当前窗口自动弹出
         } Else {
-            Menu, searchbox, Add, 从自动弹出列表中移除, 从自动弹出列表中移除
+            Menu, searchbox, Add, % T("menu.remove_auto_popup"), 从自动弹出列表中移除
             ; 如果你希望移除菜单带个图标，可以保留下面这行（132 对应一个红叉图标）
-            Menu, searchbox, Icon, 从自动弹出列表中移除, shell32.dll, 132
+            Menu, searchbox, Icon, % T("menu.remove_auto_popup"), shell32.dll, 132
         }
         ; -----------------------------------------------------
         Menu, searchbox, Add
         if (!EntryExists)
-            Menu, searchbox, Add, 禁止当前窗口自动弹出, 禁止当前窗口自动弹出
+            Menu, searchbox, Add, % T("menu.disable_auto_popup"), 禁止当前窗口自动弹出
         Else{
-            Menu, searchbox, Add, 禁止当前窗口自动弹出, 禁止当前窗口自动弹出
-            Menu, searchbox, Icon, 禁止当前窗口自动弹出, shell32.dll, 145
+            Menu, searchbox, Add, % T("menu.disable_auto_popup"), 禁止当前窗口自动弹出
+            Menu, searchbox, Icon, % T("menu.disable_auto_popup"), shell32.dll, 145
         }
 
     }
-    Menu, searchbox, Add, 在该程序中禁用xiaoyao, 在该程序中禁用xiaoyao
+    Menu, searchbox, Add, % T("menu.disable_app"), 在该程序中禁用xiaoyao
 
     Menu, searchbox, Add
-    Menu, searchbox, Add, 导出日志, 导出日志
-    Menu, searchbox, Add, 设置(&D), 设置可视化
-    Menu, searchbox, Add, 重启(&R), Menu_Reload
-    Menu, searchbox, Add, 关闭(&G), GuiClose
-    Menu, searchbox, Add, 退出(&E), Menu_Exit
+    Menu, searchbox, Add, % T("menu.export_log"), 导出日志
+    Menu, searchbox, Add, % T("menu.settings"), 设置可视化
+    Menu, searchbox, Add, % T("menu.restart"), Menu_Reload
+    Menu, searchbox, Add, % T("menu.close_window"), GuiClose
+    Menu, searchbox, Add, % T("menu.exit"), Menu_Exit
     Menu, searchbox, Show
     Menu, searchbox, DeleteAll
 Return
@@ -755,7 +759,7 @@ return
             runtry(文本框选择值1, 不存在时新建)
         }Else{
             Clipboard:=文本框选择值1
-            ttip("已复制: "文本框选择值1,3000)
+            ttip(T("message.copied", "path", 文本框选择值1),3000)
         }
         Return
     }
@@ -776,7 +780,7 @@ Return
             Sleep, 50
         }
         if not FileExist(跳转目标路径)
-            ttip("网络路径 或 路径不存在: "跳转目标路径,3000)
+            ttip(T("message.path_missing", "path", 跳转目标路径),3000)
         ;MsgBox, 1
         ;Return
     }Else{
@@ -866,21 +870,21 @@ Return
              MouseGetPos, , ,,OutputVarControl2
              if (OutputVarControl2="ListBox1"){
 
-                 Menu, searchbox2, Add, 复制到剪切板, 复制到剪切板
-                 Menu, searchbox2, Add, 直接复制粘贴,直接复制粘贴
-                 Menu, searchbox2, Add, 打开路径, 打开路径
+                 Menu, searchbox2, Add, % T("menu.copy"), 复制到剪切板
+                 Menu, searchbox2, Add, % T("menu.paste"),直接复制粘贴
+                 Menu, searchbox2, Add, % T("menu.open_path"), 打开路径
 
                  自动跳转到默认路径:=Var_Read("自动跳转到默认路径","关闭","基础配置",软件安装路径 "\个人配置.ini","是")
                  历史路径设为默认路径:=Var_Read("历史路径设为默认路径","关闭","基础配置",软件安装路径 "\个人配置.ini","是")
 
-                 Menu, searchbox2, Add, 设为默认路径, 选中项设为默认路径
+                 Menu, searchbox2, Add, % T("menu.make_default"), 选中项设为默认路径
                  if (自动跳转到默认路径="关闭") or (自动跳转到默认路径="开启" and 历史路径设为默认路径="开启")
-                     Menu, searchbox2, Disable, 设为默认路径
+                     Menu, searchbox2, Disable, % T("menu.make_default")
                  Else
-                     Menu, searchbox2, Enable, 设为默认路径
+                     Menu, searchbox2, Enable, % T("menu.make_default")
 
-                 Menu, searchbox2, Add, 添加到常用, 添加到常用
-                 Menu, searchbox2, Add, 从常用中移除, 从常用中移除
+                 Menu, searchbox2, Add, % T("menu.add_favorite"), 添加到常用
+                 Menu, searchbox2, Add, % T("menu.remove_favorite"), 从常用中移除
                  Menu, searchbox2, Show
                  ;
 
@@ -1147,7 +1151,7 @@ return
     IniWrite, 关闭, %软件安装路径%\个人配置.ini,基础配置,历史路径设为默认路径
 return
 查看默认路径:
-    ttip("当前默认路径: " 默认路径, 3000)
+    ttip(T("message.current_default", "path", 默认路径), 3000)
 return
 
 设置默认路径:
@@ -1160,7 +1164,7 @@ return
     默认路径222:=RegExReplace(文本框选择值1, "^\<(.*?)\>")
     IniWrite, %默认路径222%, %软件安装路径%\个人配置.ini,基础配置,默认路径
 
-    ttip("当前默认路径: " 默认路径222, 3000)
+    ttip(T("message.current_default", "path", 默认路径222), 3000)
 return
 ;========================================================================================================================================
 ;========================================================================================================================================
@@ -1441,7 +1445,7 @@ return
     常驻窗口的信息:= "常驻窗口：X2: " 常驻窗口X2 "  Y2: " 常驻窗口Y2 "  W2: " 常驻窗口W2 "  H2: " 常驻窗口H2
 
     ;MsgBox, % 常驻窗口的相关坐标信息 "`n`n" 父窗口的信息 "`n" 常驻窗口的信息 "`n`n" 显示器的信息
-    ttip("已导出日志到软件安装路径下",3000)
+    ttip(T("message.log_exported"),3000)
     FileAppend,% "窗口边界信息：" VirtualWidth " " VirtualHeight "`n`n" 常驻窗口的相关坐标信息 "`n`n" 父窗口的信息 "`n" 常驻窗口的信息 "`n`n" 显示器的信息,%软件安装路径%\导出日志%A_Now%.txt
 Return
 
@@ -1751,7 +1755,7 @@ DisplayToolTip:
     Else
         OutTime:="not found"
 
-    ToolTip, % "名称: " Col1 "`n路径: " Col2 "`n修改时间: " OutTime
+    ToolTip, % T("follow.path_detail", "name", Col1, "path", Col2, "time", OutTime)
 return
 获取自动弹出窗口信息:
     常驻窗口窗口列表:=Var_Read("","", "窗口列表1",软件安装路径 "\个人配置.ini","是")
