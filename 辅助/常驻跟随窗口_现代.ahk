@@ -387,10 +387,16 @@ Return
     global 是否是第一次中化切换:="是"
     global 是否是第一次置顶:="是"
     global Gs_tcWinID := 参数2  ; 获取当前活动窗口的ID
+    WinGet, 父进程名, ProcessName, ahk_id %Gs_tcWinID%
+    global 是否Adobe父窗口 := RegExMatch(父进程名, "i)^(Photoshop|Acrobat|AcroRd32|Illustrator|InDesign|AfterFX|Premiere|Bridge|Audition|Lightroom)\.exe$")
     WinGetPos, newX2, newY2, , , ahk_id %Gs_tcWinID%
     if (Gs_tcWinID=Gui_winID ) or (WinActive("ahk_class Progman")){
         MsgBox, 跟随失败！`n请先点击并激活要跟随的窗口
         Return
+    }
+    if (是否Adobe父窗口) {
+        DllCall(A_PtrSize = 8 ? "user32\SetWindowLongPtr" : "user32\SetWindowLong", "Ptr", Gui_winID, "Int", -8, "Ptr", Gs_tcWinID, "Ptr")
+        Gosub, 应用窗口层级
     }
 
     SetTimer, FollowParentWindow, 1  ; 每1毫秒检测一次
@@ -934,12 +940,15 @@ FollowParentWindow:
     ;   2) 取消置顶时把窗口插到「当前前台窗口」之后，等于把它抬到除前台窗口以外所有窗口
     ;      之上 —— 打开设置窗口、点任意其它窗口，它都会以「又跑到最上层」的样子出现。
     ; 现在改为按父窗口的真实 Z 序邻居定位，并每帧自检，一旦没贴合立刻重排。
-    WinGet, Active_HWnd, ID, A
-    本窗口在前台 := (Active_HWnd <> "" and (Active_HWnd + 0) = (Gui_winID + 0))
-    if (窗口是否置顶(Gs_tcWinID) != 窗口是否置顶(Gui_winID))
-        Gosub, 应用窗口层级   ; 置顶位必须先跟父窗口一致，否则父窗口是置顶窗时会盖住本窗口
-    Else if (!本窗口在前台 and (父窗口上方窗口ID() + 0) != (Gui_winID + 0))
-        Gosub, 应用窗口层级   ; 本窗口当前是前台窗时不要再调 Z 序，否则会把自己挤到别人后面
+    ; Adobe 文件对话框由应用维护窗口层级，保留位置跟随并停用逐帧层级重排。
+    if (!是否Adobe父窗口) {
+        WinGet, Active_HWnd, ID, A
+        本窗口在前台 := (Active_HWnd <> "" and (Active_HWnd + 0) = (Gui_winID + 0))
+        if (窗口是否置顶(Gs_tcWinID) != 窗口是否置顶(Gui_winID))
+            Gosub, 应用窗口层级
+        Else if (!本窗口在前台 and (父窗口上方窗口ID() + 0) != (Gui_winID + 0))
+            Gosub, 应用窗口层级
+    }
     ;======================================================
     ;.....................................................................
     WinGet, active_MinMax, MinMax, ahk_id %Gs_tcWinID%
