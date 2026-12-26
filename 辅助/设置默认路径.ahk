@@ -2,10 +2,12 @@
 #NoTrayIcon ;~不显示托盘图标
 #Persistent ;~让脚本持久运行
 #Include %A_ScriptDir%\公用函数.ahk
+#Include %A_ScriptDir%\语言包.ahk
 
 FileAppend,%A_ScriptHwnd%`n,%A_Temp%\后台隐藏运行脚本记录.txt
-窗口标题名:="XiaoYao_快速跳转【默认路径设置】"
 SplitPath, A_ScriptDir,, 软件配置路径
+I18n_Init(软件配置路径)
+窗口标题名 := T("dialog.default_path_title")
 ;软件配置路径:="D:\RunAny\PortableSoft\XiaoYao_快速跳转\XiaoYao_快速跳转"
 
 ;避免重复打开
@@ -32,11 +34,11 @@ if (IsDarkMode() and 深浅主题切换="跟随系统") or (深浅主题切换="
 Gui,+HwndGui_winID2
 FileAppend,%Gui_winID2%`n,%A_Temp%\后台隐藏运行脚本记录.txt
 gui, font, s10
-Gui, Add, Text, x10 y15 , 每次打开对话框时自动跳转到默认路径
+Gui, Add, Text, x10 y15 , % T("dialog.default_path_description")
 Gui, Add, Edit, x10 y35 w300 vDefaultPath HwndBtn1, %默认路径%  ; 初始值设为桌面路径
-Gui, Add, Button, x315 y33 w80 gBrowseFolder HwndBtn2, 浏览...
-Gui, Add, Button, x95 y70 w80 h30 gSaveSettings HwndBtn3, 保存
-Gui, Add, Button, x195 y70 w80 h30 gCancel HwndBtn4, 取消
+Gui, Add, Button, x315 y33 w80 gBrowseFolder HwndBtn2, % T("dialog.browse")
+Gui, Add, Button, x95 y70 w80 h30 gSaveSettings HwndBtn3, % T("dialog.save")
+Gui, Add, Button, x195 y70 w80 h30 gCancel HwndBtn4, % T("dialog.cancel")
 
 ;深色/浅色主题切换2【开始】---------------------------------
 if (IsDarkMode() and 深浅主题切换="跟随系统") or (深浅主题切换="深色"){
@@ -57,7 +59,7 @@ return
 
 ; 浏览文件夹按钮动作
 BrowseFolder:
-    FileSelectFolder, SelectedFolder,, 3, 请选择默认路径
+    FileSelectFolder, SelectedFolder,, 3, % T("dialog.choose_default_path")
     if (SelectedFolder != "")  ; 确保用户没有取消选择
     {
         GuiControl,, DefaultPath, %SelectedFolder%

@@ -6,6 +6,7 @@
 #Persistent ;~让脚本持久运行
 #SingleInstance,Force ;~运行替换旧实例
 #Include %A_ScriptDir%\辅助\公用函数.ahk
+#Include %A_ScriptDir%\辅助\语言包.ahk
 
 SendMode Input
 SetWorkingDir %A_ScriptDir%
@@ -16,6 +17,8 @@ SetBatchLines -1
 ;如果配置不存在，新建一个默认配置
 if not FileExist(A_ScriptDir "\个人配置.ini")
     FileCopy,%A_ScriptDir%\ICO\默认.ini, %A_ScriptDir%\个人配置.ini
+
+I18n_Init(A_ScriptDir)
 
 ;判断是否管理员启动
 Gosub, Label_AdminLaunch
@@ -151,17 +154,17 @@ Label_AutoRun(开机自启)
 Menu,Tray,NoStandard
 Menu,Tray,Icon ,ICO/程序图标.ico
 
-GuiTitleContent := A_IsAdmin=1?"（管理员）":""
-Menu,Tray,Tip,XiaoYao_快速跳转%GuiTitleContent%`n版本：v%软件版本号%`n作者：逍遥
+GuiTitleContent := A_IsAdmin ? T("app.admin") : ""
+Menu,Tray,Tip,% T("app.tray_tip", "admin", GuiTitleContent, "version", 软件版本号)
 
-Menu,Tray,add,设置(&D),打开设置
-Menu,Tray,add,切换界面风格(&U),切换界面风格
-Menu,Tray,add,关于(&G),关于
-Menu,Tray,add,目录(&F),打开软件安装目录
+Menu,Tray,add,% T("menu.settings"),打开设置
+Menu,Tray,add,% T("menu.switch_style"),切换界面风格
+Menu,Tray,add,% T("menu.about"),关于
+Menu,Tray,add,% T("menu.folder"),打开软件安装目录
 Menu,Tray,add
-Menu,Tray,add,重启(&R),Menu_Reload
-Menu,Tray,add,停用(&S),Menu_Suspend
-Menu,Tray,add,退出(&E),Menu_Exit
+Menu,Tray,add,% T("menu.restart"),Menu_Reload
+Menu,Tray,add,% T("menu.suspend"),Menu_Suspend
+Menu,Tray,add,% T("menu.exit"),Menu_Exit
 ;------------------ 快捷键弹出设置 ------------------
 global processList2:="ahk_class Qt5QWindowIcon`n" 常驻窗口窗口列表
 
@@ -233,13 +236,13 @@ ShowMenu:
     qdir所有路径:=Q_Dir_Path()
     dc所有路径:=DoubleCommander_path(给dc发送热键)
 
-    开头内容:="按shift复制 ctrl打开"
+    开头内容:=T("menu.hint")
 
     if (全局性菜单="开启"){
         if (全局性菜单项功能="直接打开")
-            开头内容:="全局菜单(直接打开,按shift复制)"
+            开头内容:=T("menu.global_open_hint")
         Else
-            开头内容:="全局菜单(仅复制,按ctrl打开)"
+            开头内容:=T("menu.global_copy_hint")
     }
     DetectHiddenWindows,Off
     $WinID := WinExist("A")
@@ -343,12 +346,12 @@ ShowMenu:
     自定义常用路径:=程序专属路径筛选(自定义常用路径2,$WinID)
     if (深浅主题切换="浅色" or (深浅主题切换="跟随系统" and not IsDarkMode()))
         Menu ContextMenu, Add
-    Menu ContextMenu, Add, < 常用路径 >, Choice
-    Menu ContextMenu, Disable, < 常用路径 >
+    Menu ContextMenu, Add, % T("menu.favorites_header"), Choice
+    Menu ContextMenu, Disable, % T("menu.favorites_header")
 
-    Menu ContextMenu, Add, (&T)将当前路径加入常用, 添加到常用路径
+    Menu ContextMenu, Add, % T("menu.add_current"), 添加到常用路径
     if (是否加载图标 !="关闭")
-        Menu ContextMenu, Icon, (&T)将当前路径加入常用, shell32.dll, 46
+        Menu ContextMenu, Icon, % T("menu.add_current"), shell32.dll, 46
 
     ; 主菜单里已被固定条目占用的加速键：
     ; T加入常用 M更多常用 P此电脑 H历史打开 O收藏夹 S设置 C关闭菜单 A当前路径 B/D/E/F/G子分类
@@ -367,11 +370,11 @@ ShowMenu:
         ; -----------------------------------------------
         ; 超过上限时建立"更多常用"子菜单（无论该项是否可显示）
         if (A_Index = (常用路径最多显示数量 + 1)){
-            Menu, 更多常用, Add,更多常用, Choice
-            Menu, 更多常用, Disable,更多常用
-            Menu ContextMenu, Add, (&M)更多常用, :更多常用
+            Menu, 更多常用, Add,% T("menu.more_favorites_header"), Choice
+            Menu, 更多常用, Disable,% T("menu.more_favorites_header")
+            Menu ContextMenu, Add, % T("menu.more_favorites"), :更多常用
             if (是否加载图标 !="关闭")
-                Menu ContextMenu, Icon,(&M)更多常用, shell32.dll, 44
+                Menu ContextMenu, Icon,% T("menu.more_favorites"), shell32.dll, 44
         }
         if !((失效路径显示设置 !="关闭") or (失效路径显示设置 ="关闭" and FileExist(LoopPath)))
             Continue
@@ -474,20 +477,20 @@ ShowMenu:
         }
 
         ; 3. 挂载到主菜单
-        Menu ContextMenu, Add, (&P)此电脑, :此电脑子菜单
+        Menu ContextMenu, Add, % T("menu.this_pc"), :此电脑子菜单
         if (是否加载图标 !="关闭")
-            Menu ContextMenu, Icon, (&P)此电脑, shell32.dll, 16
+            Menu ContextMenu, Icon, % T("menu.this_pc"), shell32.dll, 16
     }
     ; ---------------------------------------------------
     ;------------------ 历史打开 ------------------
     if (深浅主题切换="浅色" or (深浅主题切换="跟随系统" and not IsDarkMode()))
         Menu ContextMenu, Add
 
-    Menu, 历史打开1, Add, 路径列表, Choice
-    Menu, 历史打开1, Disable, 路径列表
-    Menu ContextMenu, Add, (&H)历史打开, :历史打开1
+    Menu, 历史打开1, Add, % T("menu.paths_header"), Choice
+    Menu, 历史打开1, Disable, % T("menu.paths_header")
+    Menu ContextMenu, Add, % T("menu.history"), :历史打开1
     if (是否加载图标 !="关闭")
-        Menu ContextMenu, Icon,(&H)历史打开, shell32.dll, 20
+        Menu ContextMenu, Icon,% T("menu.history"), shell32.dll, 20
     历史序号 := 0
     if FileExist(A_ScriptDir "\ICO\历史跳转.ini"){
         历史跳转:=""
@@ -511,12 +514,12 @@ ShowMenu:
 
     ;------------------ do收藏夹 ------------------
     if (DO的收藏夹="开启") and (do收藏夹所有路径 !=""){
-        Menu, do收藏夹, Add,部分收藏夹需先运行do, Choice
-        Menu, do收藏夹, Disable,部分收藏夹需先运行do
+        Menu, do收藏夹, Add,% T("menu.dopus_hint"), Choice
+        Menu, do收藏夹, Disable,% T("menu.dopus_hint")
         ; 原来与"历史打开"重复占用 H，实际永远按不到，这里改为 O
-        Menu ContextMenu, Add, (&O)do收藏夹, :do收藏夹
+        Menu ContextMenu, Add, % T("menu.dopus"), :do收藏夹
         if (是否加载图标 !="关闭")
-            Menu ContextMenu, Icon,(&O)do收藏夹, shell32.dll, 20
+            Menu ContextMenu, Icon,% T("menu.dopus"), shell32.dll, 20
         收藏夹序号 := 0
         if (do收藏夹所有路径 !=""){
             Loop, parse, do收藏夹所有路径, `n, `r
@@ -550,14 +553,14 @@ ShowMenu:
     设置序号 := 0
     if (历史路径设为默认路径="关闭"){
         设置序号++
-        设置项1 := 带加速键的菜单名("开启 历史路径设为默认", 设置序号)
+        设置项1 := 带加速键的菜单名(T("menu.enable_recent_default"), 设置序号)
         Menu, 更多设置项, Add, %设置项1%, 开启历史路径设为默认
         if (自动跳转到默认路径="关闭")
             Menu, 更多设置项, Disable, %设置项1%
     }
     if (历史路径设为默认路径="开启"){
         设置序号++
-        设置项2 := 带加速键的菜单名("历史路径设为默认", 设置序号)
+        设置项2 := 带加速键的菜单名(T("menu.recent_default"), 设置序号)
         Menu, 更多设置项, Add, %设置项2%, 关闭历史路径设为默认
         Menu, 更多设置项, Icon, %设置项2%, shell32.dll, 145
         if (自动跳转到默认路径="关闭")
@@ -565,9 +568,9 @@ ShowMenu:
     }
 
     设置序号++
-    设置项3 := 带加速键的菜单名("设置 默认路径", 设置序号)
+    设置项3 := 带加速键的菜单名(T("menu.set_default"), 设置序号)
     设置序号++
-    设置项4 := 带加速键的菜单名("查看 当前自动跳转路径", 设置序号)
+    设置项4 := 带加速键的菜单名(T("menu.view_default"), 设置序号)
     Menu, 更多设置项, Add, %设置项3%, 设置默认路径
     Menu, 更多设置项, Add, %设置项4%, 查看默认路径
     if (自动跳转到默认路径="关闭") or (自动跳转到默认路径="开启" and 历史路径设为默认路径="开启"){
@@ -576,21 +579,21 @@ ShowMenu:
     }
     Menu, 更多设置项, Add
     设置序号++
-    设置项5 := 带加速键的菜单名("在该程序中禁用xiaoyao", 设置序号)
+    设置项5 := 带加速键的菜单名(T("menu.disable_app"), 设置序号)
     Menu, 更多设置项, Add, %设置项5%, 在该程序中禁用xiaoyao
 
     Menu, 更多设置项, Add
-    Menu, 更多设置项, Add, 设置(&D), 打开设置
-    Menu, 更多设置项, Add, 重启(&R), Menu_Reload
-    Menu, 更多设置项, Add, 退出(&E), Menu_Exit
+    Menu, 更多设置项, Add, % T("menu.settings"), 打开设置
+    Menu, 更多设置项, Add, % T("menu.restart"), Menu_Reload
+    Menu, 更多设置项, Add, % T("menu.exit"), Menu_Exit
 
-    Menu ContextMenu, Add, (&S)打开设置, :更多设置项
+    Menu ContextMenu, Add, % T("menu.settings_submenu"), :更多设置项
     if (是否加载图标 !="关闭")
-        Menu ContextMenu, Icon,(&S)打开设置, shell32.dll, 163
+        Menu ContextMenu, Icon,% T("menu.settings_submenu"), shell32.dll, 163
     ;------------------------------------------
-    Menu ContextMenu, Add, (&C)关闭菜单, 关闭菜单
+    Menu ContextMenu, Add, % T("menu.close"), 关闭菜单
     if (是否加载图标 !="关闭")
-        Menu ContextMenu, Icon,(&C)关闭菜单, shell32.dll, 28
+        Menu ContextMenu, Icon,% T("menu.close"), shell32.dll, 28
     ;------------------------------------------
     Menu ContextMenu, UseErrorLevel
     Menu ContextMenu, Color, %菜单背景颜色%
@@ -659,7 +662,7 @@ Choice:
 
     if GetKeyState("shift"){
         Clipboard:=$FolderPath
-        ttip("已复制: "Clipboard,2000)
+        ttip(T("message.copied", "path", Clipboard),2000)
         Return
     }
 
@@ -673,7 +676,7 @@ Choice:
             runtry($FolderPath,不存在时新建)
         }Else{
             Clipboard:=$FolderPath
-            ttip("已复制: "Clipboard,2000)
+            ttip(T("message.copied", "path", Clipboard),2000)
         }
         Return
     }
@@ -713,8 +716,8 @@ Return
 Return
 关于:
     Gui,guanyu:font, s10
-    Gui,guanyu:Add, Edit,r9 w380,作者:逍遥`nhttps://github.com/lch319/XiaoYao_QuickJump`n`nQQ群：`n246308937(RunAny快速启动一劳永逸)`n736344313(Directory Opus 2000人群)`n`n在打开或保存对话框中，快速定位到当前打开的文件夹路径。`n目前支持 资管/TC/DO/XY/Q-Dir
-    Gui,guanyu:Show,,快速跳转_v%软件版本号%
+    Gui,guanyu:Add, Edit,r9 w380,% T("app.about_body")
+    Gui,guanyu:Show,,% T("app.about_title", "version", 软件版本号)
 Return
 ;================ 一键在「经典 / 现代」界面之间切换 ================
 切换界面风格:
@@ -722,10 +725,10 @@ Return
     IniRead, 当前界面风格, %A_ScriptDir%\个人配置.ini, 基础配置, 界面风格, 现代
     if (当前界面风格 = "现代"){
         IniWrite, 经典, %A_ScriptDir%\个人配置.ini,基础配置,界面风格
-        ttip("已切换为【经典】界面，正在重启…", 2500)
+        ttip(T("message.classic_restart"), 2500)
     }Else{
         IniWrite, 现代, %A_ScriptDir%\个人配置.ini,基础配置,界面风格
-        ttip("已切换为【现代】界面，正在重启…", 2500)
+        ttip(T("message.modern_restart"), 2500)
     }
     Gosub, Menu_Reload
 return
@@ -738,7 +741,7 @@ Menu_Reload:
 ExitApp
 return
 Menu_Suspend:
-    Menu,tray,ToggleCheck,停用(&S)
+    Menu,tray,ToggleCheck,% T("menu.suspend")
     Suspend
 return
 Menu_Exit:
@@ -969,7 +972,7 @@ return
     IniWrite, 关闭, %A_ScriptDir%\个人配置.ini,基础配置,历史路径设为默认路径
 return
 查看默认路径:
-    ttip("当前默认路径: " 默认路径, 3000)
+    ttip(T("message.current_default", "path", 默认路径), 3000)
 return
 
 设置默认路径:
@@ -1050,7 +1053,7 @@ Label_AdminLaunch:
             else
                 Run *RunAs "%A_AhkPath%" /restart "%A_ScriptFullPath%"
         }catch{
-            MsgBox, 1,, 以【管理员权限】启动失败！将以普通权限启动，管理员应用窗口将失效！
+            MsgBox, 1,, % T("message.admin_failed")
             IfMsgBox OK
             {
                 if A_IsCompiled
@@ -1169,7 +1172,7 @@ Return
 ;-------------------------------------------------------------------
 添加到常用路径:
     if InStr("`n" 自定义常用路径2 "`n", "`n" 当前活动标签 "`n") {
-        ttip("该路径已存在于常用路径列表中！")
+        ttip(T("message.already_favorite"))
         return
     }
     ConfigFile := A_ScriptDir "\个人配置.ini"
@@ -1185,6 +1188,6 @@ Return
     }
 
     自定义常用路径2 := 当前活动标签 "`n" 自定义常用路径2
-    ttip("已成功添加至常用列表：`n" 当前活动标签, 2000)
+    ttip(T("message.favorite_added", "path", 当前活动标签), 2000)
 return
 ;-------------------------------------------------------------------
