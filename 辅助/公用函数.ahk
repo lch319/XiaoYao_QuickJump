@@ -609,6 +609,313 @@ Q_Dir_Path(){
 
     return RemoveDuplicateLines(移除空白行(Trim(allpath,"`n")))
 }
+
+;--------获取Arke当前窗口已打开标签页的路径---------------------------------------
+; 走 Arke 官方集成接口（docs/integration.md）：WM_COPYDATA 优先，命令行兜底
+Arke_Path(){
+    DetectHiddenWindows, off
+    if !WinExist("ahk_class ArkeWindow")
+        return ""
+
+    回复 := Arke_发送请求("{""v"":1,""cmd"":""state"",""selection"":false}")
+    if (回复 = "" || !InStr(回复, """windows"""))
+        return ""
+
+    状态 := ""
+    try
+    {
+        状态 := JSON_Parse(回复)
+    }
+    catch
+    {
+        return ""
+    }
+    if !IsObject(状态) || !状态.HasKey("windows")
+        return ""
+
+    windows := 状态["windows"]
+    if (windows.Length < 1)
+        return ""
+
+    ; 取最近使用的 Arke 窗口
+    活动窗口 := ""
+    Loop, % windows.Length
+    {
+        w := windows[A_Index]
+        if (IsObject(w) && w.HasKey("active") && w["active"]){
+            活动窗口 := w
+            break
+        }
+    }
+    if !IsObject(活动窗口)
+        活动窗口 := windows[1]
+    if !活动窗口.HasKey("tabs")
+        return ""
+
+    ; 活动标签置前，其余按原顺序
+    标签顺序 := []
+    tabs := 活动窗口["tabs"]
+    Loop, % tabs.Length
+    {
+        t := tabs[A_Index]
+        if (IsObject(t) && t.HasKey("active") && t["active"])
+            标签顺序.Insert(1, t)
+        else
+            标签顺序.Push(t)
+    }
+
+    汇总 := ""
+    For _, t in 标签顺序
+    {
+        if !IsObject(t) || !t.HasKey("panes")
+            continue
+        ; 活动窗格置前，其余按原顺序
+        窗格顺序 := []
+        panes := t["panes"]
+        Loop, % panes.Length
+        {
+            p := panes[A_Index]
+            if (IsObject(p) && p.HasKey("active") && p["active"])
+                窗格顺序.Insert(1, p)
+            else
+                窗格顺序.Push(p)
+        }
+        For _, p in 窗格顺序
+        {
+            if !IsObject(p) || !p.HasKey("location")
+                continue
+            位置 := p["location"]
+            if !IsObject(位置) || 位置["kind"] != "folder" || !位置.HasKey("path")
+                continue
+            路径 := 位置["path"]
+            if (路径 = "")
+                continue
+            ; 保留盘符根目录的尾部反斜杠，其余去掉结尾反斜杠
+            if !RegExMatch(路径, "^[A-Za-z]:\\$")
+                路径 := RTrim(路径, "\")
+            汇总 .= 路径 "`n"
+        }
+    }
+
+    return RemoveDuplicateLines(移除空白行(Trim(汇总,"`n")))
+}
+
+; 向 Arke 发送集成接口请求：WM_COPYDATA 优先，命令行兜底
+Arke_发送请求(请求){
+    hwnd := WinExist("ahk_class ArkeWindow")
+    if hwnd {
+        回复 := Arke_窗口请求(hwnd, 请求)
+        if InStr(回复, """windows""")
+            return 回复
+    }
+    return Arke_命令行请求(请求)
+}
+
+; 通过 WM_COPYDATA 询问 Arke 窗口（同步回发到本脚本隐藏窗口）
+Arke_窗口请求(hwnd, 请求){
+    global Arke_回复内容
+    Arke_回复内容 := ""
+    大小 := StrPut(请求, "UTF-8") - 1
+    VarSetCapacity(数据, 大小 + 1, 0)
+    StrPut(请求, &数据, "UTF-8")
+    VarSetCapacity(COPYDATA, A_PtrSize * 3, 0)
+    NumPut(0x454B5241, COPYDATA, 0, "UPtr")
+    NumPut(大小, COPYDATA, A_PtrSize, "UInt")
+    NumPut(&数据, COPYDATA, A_PtrSize * 2, "Ptr")
+    OnMessage(0x4A, "Arke_接收回复")
+    DllCall("SendMessageTimeoutW", "Ptr", hwnd, "UInt", 0x4A, "Ptr", A_ScriptHwnd, "Ptr", &COPYDATA, "UInt", 0x2, "UInt", 1000, "Ptr*", 结果)
+    OnMessage(0x4A, "Arke_接收回复", 0)
+    return Arke_回复内容
+}
+
+Arke_接收回复(wParam, lParam, msg, hwnd){
+    global Arke_回复内容
+    if (NumGet(lParam, 0, "UPtr") != 0x454B5241)
+        return
+    数据指针 := NumGet(lParam, A_PtrSize * 2, "Ptr")
+    if !数据指针
+        return
+    大小 := NumGet(lParam, A_PtrSize, "UInt")
+    Arke_回复内容 := StrGet(数据指针, 大小, "UTF-8")
+    return 1
+}
+
+; 通过 arke.exe --api - 读取（WM_COPYDATA 失败时的兜底）
+Arke_命令行请求(请求){
+    arke路径 := ""
+    WinGet, arke路径, ProcessPath, ahk_exe arke.exe
+    if (arke路径 = "" || !FileExist(arke路径)){
+        Loop, 2
+        {
+            候选 := (A_Index = 1) ? A_ProgramFiles "\Arke\arke.exe" : A_LocalAppData "\Programs\Arke\arke.exe"
+            if FileExist(候选){
+                arke路径 := 候选
+                break
+            }
+        }
+    }
+    if (arke路径 = "" || !FileExist(arke路径))
+        return ""
+
+    请求文件 := A_Temp "\XY_Arke_请求.json"
+    回复文件 := A_Temp "\XY_Arke_回复.json"
+    FileDelete, %请求文件%
+    FileDelete, %回复文件%
+    FileEncoding, UTF-8
+    FileAppend, %请求%, %请求文件%
+    内部 := """" . arke路径 . """ --api - < """ . 请求文件 . """ > """ . 回复文件 . """"
+    RunWait, %ComSpec% /c "%内部%", , Hide UseErrorLevel
+    FileDelete, %请求文件%
+    回复 := ""
+    if FileExist(回复文件){
+        FileRead, 回复, %回复文件%
+        FileDelete, %回复文件%
+    }
+    return Trim(回复, "`r`n")
+}
+
+;--------精简 JSON 解析（供 Arke 接口回复使用）---------------------------------------
+; 对象转 AHK 对象；数组转带 Length 键的 AHK 对象（键为 1..n）
+JSON_Parse(文本){
+    位置 := 1
+    return JSON_解析值(文本, 位置)
+}
+
+JSON_解析值(文本, ByRef 位置){
+    JSON_跳过空白(文本, 位置)
+    字符 := SubStr(文本, 位置, 1)
+    if (字符 = "{")
+        return JSON_解析对象(文本, 位置)
+    if (字符 = "[")
+        return JSON_解析数组(文本, 位置)
+    if (字符 = """")
+        return JSON_解析字符串(文本, 位置)
+    if (SubStr(文本, 位置, 4) = "true"){
+        位置 += 4
+        return 1
+    }
+    if (SubStr(文本, 位置, 5) = "false"){
+        位置 += 5
+        return 0
+    }
+    if (SubStr(文本, 位置, 4) = "null"){
+        位置 += 4
+        return ""
+    }
+    return JSON_解析数字(文本, 位置)
+}
+
+JSON_解析对象(文本, ByRef 位置){
+    位置++
+    对象 := {}
+    JSON_跳过空白(文本, 位置)
+    if (SubStr(文本, 位置, 1) = "}"){
+        位置++
+        return 对象
+    }
+    Loop
+    {
+        键 := JSON_解析字符串(文本, 位置)
+        JSON_跳过空白(文本, 位置)
+        位置++
+        对象[键] := JSON_解析值(文本, 位置)
+        JSON_跳过空白(文本, 位置)
+        分隔 := SubStr(文本, 位置, 1)
+        位置++
+        if (分隔 = "}")
+            break
+    }
+    return 对象
+}
+
+JSON_解析数组(文本, ByRef 位置){
+    位置++
+    数组 := {}
+    数量 := 0
+    JSON_跳过空白(文本, 位置)
+    if (SubStr(文本, 位置, 1) = "]"){
+        位置++
+        数组.Length := 0
+        return 数组
+    }
+    Loop
+    {
+        数量++
+        数组[数量] := JSON_解析值(文本, 位置)
+        JSON_跳过空白(文本, 位置)
+        分隔 := SubStr(文本, 位置, 1)
+        位置++
+        if (分隔 = "]")
+            break
+    }
+    数组.Length := 数量
+    return 数组
+}
+
+JSON_解析字符串(文本, ByRef 位置){
+    位置++
+    结果 := ""
+    Loop
+    {
+        字符 := SubStr(文本, 位置, 1)
+        if (字符 = """"){
+            位置++
+            return 结果
+        }
+        if (字符 = "\"){
+            位置++
+            转义 := SubStr(文本, 位置, 1)
+            位置++
+            if (转义 = "u"){
+                码 := "0x" . SubStr(文本, 位置, 4)
+                位置 += 4
+                if (码 >= 0xD800 && 码 <= 0xDBFF){
+                    if (SubStr(文本, 位置, 2) = "\u"){
+                        低码 := "0x" . SubStr(文本, 位置 + 2, 4)
+                        位置 += 6
+                        码 := 0x10000 + ((码 - 0xD800) << 10) + (低码 - 0xDC00)
+                    }
+                }
+                结果 .= Chr(码)
+            } else if (转义 = "n"){
+                结果 .= "`n"
+            } else if (转义 = "r"){
+                结果 .= "`r"
+            } else if (转义 = "t"){
+                结果 .= "`t"
+            } else if (转义 = "b"){
+                结果 .= Chr(8)
+            } else if (转义 = "f"){
+                结果 .= Chr(12)
+            } else {
+                结果 .= 转义
+            }
+        } else {
+            结果 .= 字符
+            位置++
+        }
+    }
+}
+
+JSON_解析数字(文本, ByRef 位置){
+    剩余 := SubStr(文本, 位置)
+    if RegExMatch(剩余, "^[-+]?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?", 匹配)
+        位置 += StrLen(匹配)
+    else
+        return ""
+    return 匹配 + 0
+}
+
+JSON_跳过空白(文本, ByRef 位置){
+    Loop
+    {
+        字符 := SubStr(文本, 位置, 1)
+        if (字符 = " " || 字符 = "`t" || 字符 = "`r" || 字符 = "`n")
+            位置++
+        else
+            break
+    }
+}
 ;--------获取XYplorer标签页的路径---------------------------------------
 XYplorer_Path(获取:="0"){  ;获取=1是获取当前路径，获取=2是获取选中路径，获取=0是两者都获取
     DetectHiddenWindows, off
@@ -1014,6 +1321,8 @@ TotalCommander_path(指定栏:="1"){
             Firstpath := DoubleCommander_path(dc热键)
         else if (RegExMatch(currExe, "i)Q-Dir.*\.exe") && RegExMatch(currClass, "i)^ATL:"))
             Firstpath := Q_Dir_Path()
+        else if (currExe = "arke.exe" && currClass = "ArkeWindow")
+            Firstpath := Arke_Path()
         else
             continue ; 跳过非文件管理器窗口
 
