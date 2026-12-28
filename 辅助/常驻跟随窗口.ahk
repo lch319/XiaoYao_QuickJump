@@ -210,7 +210,7 @@ if (参数1="-常驻窗口跟随"){
     }Else if (初始文本框内容="do收藏夹"){
         global 文本框内容写入:= 换行符转换为竖杠(移除空白行(获取到的do收藏夹路径))
     }Else{
-        global 文本框内容写入:= 换行符转换为竖杠(RemoveDuplicateLines(移除空白行(Trim(资管所有路径 "`n" do所有路径 "`n" tc所有路径 "`n" xy所有路径 "`n" qdir所有路径 "`n" dc所有路径,"`n"))))
+        global 文本框内容写入:= 换行符转换为竖杠(RemoveDuplicateLines(移除空白行(Trim(资管所有路径 "`n" do所有路径 "`n" tc所有路径 "`n" xy所有路径 "`n" qdir所有路径 "`n" dc所有路径 "`n" arke所有路径,"`n"))))
         if (文本框内容写入=""){
             global 文本框内容写入:= 换行符转换为竖杠(移除空白行(自定义常用路径))
             当前视图标签 := "常用路径"   ; 回退显示的是常用列表，视图标签同步
@@ -395,7 +395,9 @@ Return
     global 是否是第一次最小化切换:="是"
     global 是否是第一次中化切换:="是"
     global 是否是第一次置顶:="是"
+    global 上次父窗口激活状态 := 0
     global Gs_tcWinID := 参数2  ; 获取当前活动窗口的ID
+    上次父窗口激活状态 := WinActive("ahk_id " Gs_tcWinID) ? 1 : 0
     WinGet, 父进程名, ProcessName, ahk_id %Gs_tcWinID%
     global 是否Adobe父窗口 := RegExMatch(父进程名, "i)^(Photoshop|Acrobat|AcroRd32|Illustrator|InDesign|AfterFX|Premiere|Bridge|Audition|Lightroom)\.exe$")
     global newX2:="",newY2:=""
@@ -461,7 +463,7 @@ return
 当前打开:
     当前视图标签 := A_ThisLabel
     gosub,将所有内容路径加入到数组
-    实时Text:= 换行符转换为竖杠(RemoveDuplicateLines(移除空白行(Trim(资管所有路径 "`n" do所有路径 "`n" tc所有路径 "`n" xy所有路径 "`n" qdir所有路径 "`n" dc所有路径,"`n"))))
+    实时Text:= 换行符转换为竖杠(RemoveDuplicateLines(移除空白行(Trim(资管所有路径 "`n" do所有路径 "`n" tc所有路径 "`n" xy所有路径 "`n" qdir所有路径 "`n" dc所有路径 "`n" arke所有路径,"`n"))))
     更新ListView内容(实时Text)
 Return
 
@@ -956,6 +958,15 @@ FollowParentWindow:
         return
     }
 
+    ; 父窗口重新获得焦点时刷新一次当前列表（外部程序新开目录等场景）
+    WinGet, 当前前台窗口ID, ID, A
+    父窗口在前台 := (当前前台窗口ID <> "" and (当前前台窗口ID + 0) = (Gs_tcWinID + 0)) ? 1 : 0
+    if (父窗口在前台 != 上次父窗口激活状态){
+        上次父窗口激活状态 := 父窗口在前台
+        if (父窗口在前台)
+            Gosub, 焦点刷新文件管理器路径
+    }
+
     ;=============== 窗口层级（Z 序）统一维护 ===============
     ; 目标：让本窗口始终「紧贴父窗口的上方一层」——谁挡住父窗口，就同样挡住本窗口。
     ; 旧写法有两个致命问题：
@@ -1079,6 +1090,7 @@ Return
     xy所有路径:=""
     qdir所有路径:=""
     dc所有路径:=""
+    arke所有路径:=""
 
     global 历史所有路径:= HistoryOpenPath(软件安装路径)
     if (失效路径显示设置 ="关闭")
@@ -1097,6 +1109,7 @@ Return
     xy所有路径:=XYplorer_Path()
     qdir所有路径:=Q_Dir_Path()
     dc所有路径:=DoubleCommander_path(给dc发送热键)
+    arke所有路径:=Arke_Path()
 
     自定义常用路径2:=Var_Read("","","常用路径",软件安装路径 "\个人配置.ini","是")
 
@@ -1125,7 +1138,7 @@ return
             获取到的do收藏夹路径:= FilterExistingPaths(获取到的do收藏夹路径)
     }
 
-    合并所有路径:= Trim(资管所有路径, "`n") "`n" Trim(do所有路径, "`n") "`n" Trim(tc所有路径, "`n") "`n" Trim(获取到的do收藏夹路径, "`n") "`n" Trim(常用所有路径, "`n") "`n" Trim(历史所有路径, "`n") "`n" Trim(xy所有路径, "`n") "`n" Trim(qdir所有路径, "`n") "`n" Trim(dc所有路径, "`n")
+    合并所有路径:= Trim(资管所有路径, "`n") "`n" Trim(do所有路径, "`n") "`n" Trim(tc所有路径, "`n") "`n" Trim(获取到的do收藏夹路径, "`n") "`n" Trim(常用所有路径, "`n") "`n" Trim(历史所有路径, "`n") "`n" Trim(xy所有路径, "`n") "`n" Trim(qdir所有路径, "`n") "`n" Trim(dc所有路径, "`n") "`n" Trim(arke所有路径, "`n")
     合并所有路径:=RemoveDuplicateLines(合并所有路径)    ;移除重复内容
 
     global 所有路径合集:= []
@@ -1808,6 +1821,50 @@ Return
             常用路径%A_Index% := ""
             常用分组路径[A_Index] := ""
         }
+    }
+Return
+
+;[父窗口重新获得焦点时，只同步各文件管理器的当前路径]--------------------
+; 配置类数据（常用、分类、历史、DO 收藏夹）沿用内存里的值；内容一致时跳过重建，保留选中行与滚动位置
+焦点刷新文件管理器路径:
+    if (当前视图标签 != "当前打开" and 当前视图标签 != "全部目录路径")
+        Return
+    DetectHiddenWindows,Off
+    资管所有路径:=""
+    do所有路径:=""
+    tc所有路径:=""
+    xy所有路径:=""
+    qdir所有路径:=""
+    dc所有路径:=""
+    arke所有路径:=""
+    if WinExist("ahk_exe explorer.exe ahk_class CabinetWClass")
+        资管所有路径:=Explorer_Path() "`n" Explorer_Path全部()
+    if WinExist("ahk_exe dopus.exe")
+        do所有路径:= Trim(DirectoryOpusgetinfo(0),"`n")
+    if WinExist("ahk_class TTOTAL_CMD")
+        tc所有路径:= TotalCommander_path("0")
+    xy所有路径:=XYplorer_Path()
+    qdir所有路径:=Q_Dir_Path()
+    dc所有路径:=DoubleCommander_path(给dc发送热键)
+    arke所有路径:=Arke_Path()
+
+    if (当前视图标签 = "当前打开")
+        实时Text:= 换行符转换为竖杠(RemoveDuplicateLines(移除空白行(Trim(资管所有路径 "`n" do所有路径 "`n" tc所有路径 "`n" xy所有路径 "`n" qdir所有路径 "`n" dc所有路径 "`n" arke所有路径,"`n"))))
+    Else {
+        合并所有路径:= Trim(资管所有路径, "`n") "`n" Trim(do所有路径, "`n") "`n" Trim(tc所有路径, "`n") "`n" Trim(获取到的do收藏夹路径, "`n") "`n" Trim(常用所有路径, "`n") "`n" Trim(历史所有路径, "`n") "`n" Trim(xy所有路径, "`n") "`n" Trim(qdir所有路径, "`n") "`n" Trim(dc所有路径, "`n") "`n" Trim(arke所有路径, "`n")
+        合并所有路径:=RemoveDuplicateLines(合并所有路径)
+        实时Text:= 换行符转换为竖杠(Trim(移除空白行(合并所有路径),"`n"))
+    }
+    if (实时Text = 文本框内容写入)
+        Return
+    文本框内容写入 := 实时Text
+    更新ListView内容(实时Text)
+    ; 搜索框里正有关键字时重新过滤一次
+    GuiControlGet, 搜索值, , %搜索框ID%
+    if (搜索值 != ""){
+        Text2 := ""
+        搜索上次文本 := ""
+        PerformSearch(搜索值, "")
     }
 Return
 

@@ -235,6 +235,7 @@ ShowMenu:
     xy所有路径:=XYplorer_Path()
     qdir所有路径:=Q_Dir_Path()
     dc所有路径:=DoubleCommander_path(给dc发送热键)
+    arke所有路径:=Arke_Path()
 
     开头内容:=T("menu.hint")
 
@@ -316,6 +317,15 @@ ShowMenu:
         Menu ContextMenu, Add, %DispName%, Choice
         if (是否加载图标 !="关闭")
             Menu ContextMenu, Icon, %DispName%, ICO/DoubleCommander.ico
+    }
+
+    ; ------------------ Arke ------------------
+    Loop, parse, arke所有路径, `n, `r
+    {
+        DispName := FormatMenuName(A_LoopField)
+        Menu ContextMenu, Add, %DispName%, Choice
+        if (是否加载图标 !="关闭")
+            Menu ContextMenu, Icon, %DispName%, ICO/arke.ico
     }
 
     ; ------------------ Directory Opus ------------------
@@ -935,7 +945,7 @@ Return
         Return
     }
     窗口列表123:="常用路径跳转 ahk_class AutoHotkeyGUI ahk_exe XiaoYao_快速跳转.exe`nahk_class #32770`n" . 常驻窗口窗口列表
-    文件管理器窗口列表:="ahk_class i)^ATL: ahk_exe Q-Dir.*\.exe`nahk_class TTOTAL_CMD ahk_exe i)totalcmd.*\.exe`nahk_exe explorer.exe ahk_class CabinetWClass`nahk_class ThunderRT6FormDC ahk_exe XYplorer.exe`nahk_class TTOTAL_CMD ahk_exe doublecmd.exe`nahk_exe dopus.exe"
+    文件管理器窗口列表:="ahk_class i)^ATL: ahk_exe Q-Dir.*\.exe`nahk_class TTOTAL_CMD ahk_exe i)totalcmd.*\.exe`nahk_exe explorer.exe ahk_class CabinetWClass`nahk_class ThunderRT6FormDC ahk_exe XYplorer.exe`nahk_class TTOTAL_CMD ahk_exe doublecmd.exe`nahk_exe dopus.exe`nahk_class ArkeWindow ahk_exe arke.exe"
     result2 := CheckStringInFile(A_Temp "\跳转默认打开记录.txt",WinID2)
 
     if ((not 检测窗口列表的窗口是否激活(窗口列表123)) and (检测窗口列表的窗口是否激活(文件管理器窗口列表))) or (result2 = "" or result2 = "FILE_ERROR")
